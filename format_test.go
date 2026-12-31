@@ -883,3 +883,22 @@ func TestLocalDate_Parse_invalid_specifier(t *testing.T) {
 		})
 	}
 }
+
+func TestWhitespaceSpecifiers(t *testing.T) {
+	const layout = "%Y%n%m%t%d"
+	for _, value := range []string{"2024\n03\t09", "2024  \t03\r\n09", "20240309", "2024\u200303 09"} {
+		var date chrono.LocalDate
+		if err := date.Parse(layout, value); err != nil {
+			t.Errorf("parsing %q: %v", value, err)
+			continue
+		}
+		if got := date.Format(layout); got != "2024\n03\t09" {
+			t.Errorf("formatted %q as %q", value, got)
+		}
+	}
+
+	var date chrono.LocalDate
+	if err := date.Parse(layout, "2024-03-09"); err == nil {
+		t.Error("expected an error for non-whitespace separators")
+	}
+}

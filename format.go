@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // These are predefined layouts used for the parsing and formatting of dates, times and date-times.
@@ -43,6 +44,11 @@ import (
 //   - %H: The hour of the day using the 24-hour clock as a decimal number, padded to 2 digits with a leading 0, in the range 00 to 23. See note (5).
 //   - %M: The minute as a decimal number, padded to 2 digits with a leading 0, in the range 00 to 59.
 //   - %S: The second as a decimal number, padded to 2 digits with a leading 0, in the range 00 to 59.
+//
+// Whitespace specifiers match zero or more whitespace characters when parsing:
+//
+//   - %n: A newline when formatting.
+//   - %t: A horizontal tab when formatting.
 //
 // Millisecond precisions:
 //
@@ -279,6 +285,10 @@ NextChar:
 				} else { // %z
 					out = append(out, []rune(offsetString(*offset, ""))...)
 				}
+			case main == 'n':
+				out = append(out, '\n')
+			case main == 't':
+				out = append(out, '\t')
 			case main == '%': // %%
 				out = append(out, '%')
 			default:
@@ -699,6 +709,8 @@ func parseDateAndTime(layout, value string, date, time, offset *int64) error {
 				if offset != nil {
 					parts.offset = v
 				}
+			case main == 'n' || main == 't':
+				pos = len(value) - len(strings.TrimLeftFunc(value[pos:], unicode.IsSpace))
 			case main == '%': // %%
 			default:
 				return fmt.Errorf("unsupported sequence %q", string(buf))
